@@ -4,3 +4,5 @@ __pycache__/
 .env
 agent.log
 workdir/
+agent/memory.json
+.pytest_cache/
