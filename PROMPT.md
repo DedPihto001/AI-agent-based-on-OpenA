@@ -25,9 +25,10 @@ python-dotenv, qrcode, colorama. Все API ниже работают без к�
 agent/
 ├── agent.py          # ядро: цикл tool-calling, системный промпт, память
 ├── tools.py          # инструменты агента
-├── memory.json       # история диалога (долговременная память)
+├── memory.json       # создаётся автоматически при первом запуске, в git не коммитить
 ├── __init__.py
 run.py                 # CLI-интерфейс (интерактивный чат + одиночный запрос)
+tests/                 # pytest-тесты инструментов (без сети, с подменой ответов API)
 requirements.txt
 .env                   # OPENAI_API_KEY (не коммитить!)
 ```
@@ -79,9 +80,14 @@ requirements.txt
 
 - Таймаут 15 секунд у всех HTTP-запросов; ошибки инструментов возвращай модели текстом,
   а не роняй агента.
-- requirements.txt: openai, python-dotenv, ddgs, requests, qrcode, Pillow, colorama.
-- README.md: описание инструментов, установка (venv, pip, .env), запуск, примеры запросов.
-- .gitignore: venv/, __pycache__/, .env, agent.log, workdir/.
+- requirements.txt с зафиксированными версиями (нижние границы + мажорный потолок),
+  включая qrcode[pil] и pytest.
+- README.md: описание инструментов, установка (venv, pip, .env), запуск, примеры запросов,
+  примечание что agent/memory.json создаётся автоматически и в git не коммитится.
+- .gitignore: venv/, __pycache__/, .env, agent.log, workdir/, agent/memory.json.
+- tests/test_tools.py: pytest-тесты инструментов без сети (подмена ответов requests через
+  monkeypatch): калькулятор (включая блокировку __import__ и attribute access),
+  погода/крипта/валюты с фиктивными ответами API, файлы, QR-код (проверка сигнатуры PNG).
 
 ### Проверка после реализации (выполни сам, через venv)
 
@@ -96,6 +102,7 @@ requirements.txt
 | «Вычисли (2**10 + sqrt(144)) / log2(64)» | 172.67 (примерно) |
 | «Создай файл pi.txt с первыми 50 цифрами числа Пи» | Файл создан, цифры верные |
 | «Прочитай pi.txt и сделай выжимку в summary.txt» | Агент читает и пишет файл |
+| `pytest tests/ -v` | Все тесты проходят без сети |
 
 Изучи логи agent.log и исправь найденные ошибки (типичные: file not found из-за относительных
 путей, geocode timeout — реши абсолютными путями и таймаутами).
