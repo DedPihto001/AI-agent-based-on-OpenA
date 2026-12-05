@@ -178,16 +178,20 @@ def load_memory() -> list[dict]:
 
 
 def save_memory(messages: list[dict]) -> None:
-    """Сохраняет историю диалога в memory.json."""
-    # tool-запросы с бинарными/длинными вложениями не сохраняем — только текст
+    """Сохраняет историю диалога в memory.json.
+
+    Сохраняем только пары «запрос пользователя → итоговый ответ агента».
+    Сообщения роли tool вместе с assistant-сообщением, содержащим tool_calls,
+    образуют единый фрагмент: если сохранить tool без связанного assistant,
+    следующий запуск получит некорректную историю — поэтому служебные
+    tool-сообщения в память не пишем вовсе.
+    """
     clean = []
     for m in messages[-MAX_MEMORY_MESSAGES:]:
+        role = m["role"]
         content = m.get("content")
-        if content is None and m["role"] == "assistant":
-            continue  # служебное сообщение с вызовом инструмента — в память не нужно
-        entry = {"role": m["role"]}
-        entry["content"] = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
-        clean.append(entry)
+        if role == "user" or (role == "assistant" and isinstance(content, str) and content):
+            clean.append({"role": role, "content": content})
     try:
         MEMORY_PATH.write_text(
             json.dumps({"messages": clean}, ensure_ascii=False, indent=2),
